@@ -153,7 +153,7 @@ func (h *Enigma) step(i byte) (o byte) {
 
 	// Reflector ->
 	out := h.Reflector.Encode(index)
-	fmt.Printf("Reflect in=%2v:%v out=%2v:%v\n", index, string(index+'A'), out, string(out+'A'))
+	tracef("Reflect in=%2v:%v out=%2v:%v\n", index, string(index+'A'), out, string(out+'A'))
 	index = out
 
 	// Decode back, through Rotors <-

@@ -1,7 +1,5 @@
 package enigma
 
-import "fmt"
-
 /*
 http://users.telenet.be/d.rijmenants/en/enigmatech.htm
 //https://de.wikipedia.org/wiki/Enigma-M4
@@ -96,7 +94,7 @@ func (h *RotorWheel) Step(bump bool) (notch bool) {
 		}
 	}
 	notch = h.AtNotch()
-	fmt.Printf(">Rotor%v:% 3v: pos=%2v, notch pos:%v, step=% 5v, at notch=%v\n", h.Pos, h.Name, h.rotorPosition, h.notchIndex, bump, notch)
+	tracef(">Rotor%v:% 3v: pos=%2v, notch pos:%v, step=% 5v, at notch=%v\n", h.Pos, h.Name, h.rotorPosition, h.notchIndex, bump, notch)
 	return notch
 }
 
@@ -111,7 +109,6 @@ func (h *RotorWheel) Encode(in uint8) (out uint8) {
 
 func (h *RotorWheel) Decode(in uint8) (out uint8) {
 	out = h.transpose(in, true)
-	//fmt.Printf("<Rotor%v:% 3v: pos=%2v,  in=%2v:%v out=%2v:%v \n", h.Pos, h.Name, h.rotorPosition, in, string(in+'A'), out, string(out+'A'))
 	return out
 }
 
@@ -131,12 +128,17 @@ func (h *RotorWheel) transpose(in byte, reverse bool) (out byte) {
 
 	//shift the resulting index back by the offset
 	out = (out + byte(CharacterSetCount) - offset) % byte(CharacterSetCount)
-	fmt.Printf("Rotor%v:% 3v: pos=%2v, in=%2v %2v:%v out=%2v:%v , reverse:%v\n", h.Pos, h.Name, h.rotorPosition, in, i, string(in+'A'), out, string(out+'A'), reverse)
+	tracef("Rotor%v:% 3v: pos=%2v, in=%2v %2v:%v out=%2v:%v , reverse:%v\n", h.Pos, h.Name, h.rotorPosition, in, i, string(in+'A'), out, string(out+'A'), reverse)
 	return
 }
 
 func (h *RotorWheel) Lut() []byte {
 	return h.codeWheel.Lut()
+}
+
+// Position returns the letter visible in the window
+func (h *RotorWheel) Position() byte {
+	return CharacterSet[h.rotorPosition]
 }
 
 // SetInnerOffset sets the ring setting (Ringstellung)

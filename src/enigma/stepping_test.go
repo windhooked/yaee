@@ -6,7 +6,7 @@ import "testing"
 func window(h *Enigma) string {
 	var s []byte
 	for k := len(h.Rotors) - 1; k >= 0; k-- {
-		s = append(s, h.Rotors[k].rotorPosition+'A')
+		s = append(s, h.Rotors[k].Position())
 	}
 	return string(s)
 }

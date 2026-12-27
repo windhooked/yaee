@@ -82,7 +82,7 @@ func (h *SB) Encode(n uint8) (out uint8) {
 	} else {
 		out--
 	}
-	fmt.Printf(">Plugboard in=%2v:%v out=%2v:%v\n", n, string(n+'A'), out, string(out+'A'))
+	tracef(">Plugboard in=%2v:%v out=%2v:%v\n", n, string(n+'A'), out, string(out+'A'))
 	return
 }
 func (h *SB) Decode(n uint8) (out uint8) {
@@ -92,6 +92,6 @@ func (h *SB) Decode(n uint8) (out uint8) {
 	} else {
 		out--
 	}
-	fmt.Printf("<Plugboard in=%2v:%v out=%2v:%v\n", n, string(n+'A'), out, string(out+'A'))
+	tracef("<Plugboard in=%2v:%v out=%2v:%v\n", n, string(n+'A'), out, string(out+'A'))
 	return
 }

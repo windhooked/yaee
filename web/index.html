@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Enigma simulator</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #14171c; color: #eceef2; font: 16px system-ui, sans-serif; }
+  #status { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; }
+</style>
+</head>
+<body>
+<p id="status" role="status">Loading the Enigma…</p>
+<noscript>This simulator needs JavaScript and WebAssembly.</noscript>
+<script src="wasm_exec.js"></script>
+<script>
+  (async () => {
+    const status = document.getElementById("status");
+    try {
+      const response = await fetch("yaee.wasm");
+      if (!response.ok) throw new Error(`yaee.wasm: HTTP ${response.status}`);
+      const go = new Go();
+      const { instance } = await WebAssembly.instantiate(await response.arrayBuffer(), go.importObject);
+      status.remove();
+      await go.run(instance);
+    } catch (error) {
+      console.error(error);
+      status.textContent = `The simulator could not start: ${error.message}`;
+      document.body.append(status);
+    }
+  })();
+</script>
+</body>
+</html>
