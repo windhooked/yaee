@@ -12,9 +12,10 @@ type (
 		Reflector   *UKW
 	}
 	EnigmaSetting struct {
-		//Rotor placement I II III etc.
+		//Rotor placement I II III etc., fastest (rightmost) rotor first
+		//Ringstellung and Rotorstellung use the same order
 		Walzenlage []string
-		// Rotor Dial Setting
+		// Ring setting, offset of the wiring inside the rotor
 		Ringstellung []byte
 		//Plugboard, Steckerverbindung
 		Steckerverbindung [][]byte
@@ -22,7 +23,7 @@ type (
 		Eintrittswalze string
 		//Reflector UKW A, B, C
 		Reflector string
-		// Rotor Innter offset setting
+		// Start position, the letter visible in the window
 		Rotorstellung []byte
 	}
 )
@@ -74,8 +75,8 @@ func NewEnigma(m EnigmaSetting) *Enigma {
 		default:
 			fmt.Printf("failed to find config for rotor type %v", v)
 		}
-		h.Rotors[k].SetRingPosition(m.Ringstellung[k]) // ring setting visible from outside
-		h.Rotors[k].SetInnerOffset(m.Rotorstellung[k]) // inner rotor offset
+		h.Rotors[k].SetInnerOffset(m.Ringstellung[k])   // inner rotor offset
+		h.Rotors[k].SetRingPosition(m.Rotorstellung[k]) // position visible from outside
 	}
 	return h
 
@@ -90,22 +91,40 @@ func (h *Enigma) Codec(message string) string {
 	return string(o)
 }
 
+// stepRotors moves the rotors for one key press, before the letter is encoded.
+// The first rotor always moves. A rotor at its notch moves its left neighbour,
+// and the middle rotor then moves along with it (the double step). Only the
+// first three rotors move: the fourth, the M4 Greek wheel, has no pawl.
+func (h *Enigma) stepRotors() {
+	n := len(h.Rotors)
+	if n == 0 {
+		return
+	}
+	// read both notches before anything moves
+	first := h.Rotors[0].AtNotch()
+	middle := n > 2 && h.Rotors[1].AtNotch()
+
+	h.Rotors[0].Step(true)
+	if n > 1 {
+		h.Rotors[1].Step(first || middle)
+	}
+	if n > 2 {
+		h.Rotors[2].Step(middle)
+	}
+}
+
 func (h *Enigma) Step(i byte) (o byte) {
 	index := i - 'A' // index of char
 
 	//plugboard ->
 	index = h.Plugboard.Encode(index)
 
-	//Input Rotor ->
-	index = h.StaticWheel.Encode(index)
+	//Input Rotor -> the setting lists the key wired to each contact, so going
+	//from key to contact is the reverse lookup
+	index = h.StaticWheel.Decode(index)
 
 	// Main Rotors ->
-	next := true
-	// always increment first wheel
-	//index, next = h.Rotors[0].Encode(index, next)
-	for k := range h.Rotors {
-		next = h.Rotors[k].Step(next)
-	}
+	h.stepRotors()
 
 	for k := range h.Rotors {
 		index = h.Rotors[k].Encode(index)
@@ -122,6 +141,9 @@ func (h *Enigma) Step(i byte) (o byte) {
 		// start from the end
 		index = h.Rotors[k].Decode(index)
 	}
+
+	//Input Rotor <-
+	index = h.StaticWheel.Encode(index)
 
 	//plugboard <-
 	index = h.Plugboard.Decode(index)

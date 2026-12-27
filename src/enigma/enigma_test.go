@@ -1,14 +1,13 @@
 package enigma_test
 
 import (
-	"fmt"
 	"strings"
 	"testing"
 
 	"github.com/windhooked/yaee/src/enigma"
 )
 
-//PASS tag v1
+// PASS tag v1
 func TestEnigmaAAA123(t *testing.T) {
 	//path should be
 	// plugboard AA FF
@@ -36,7 +35,7 @@ func TestEnigmaAAA123(t *testing.T) {
 	}
 }
 
-//PASS tag v1
+// PASS tag v1
 func TestEnigmaAAA123Plugboard(t *testing.T) {
 	//https://piotte13.github.io/enigma-cipher/
 
@@ -67,8 +66,8 @@ func TestEnigmaAAA123Plugboard(t *testing.T) {
 
 }
 
-//https://enigma.hoerenberg.com/index.php?cat=The%20U534%20messages&page=P1030669
-//Reflector: C, Greek: B, Wheels: 568, Wheel positions: DGOE, Rings: AAEL, Plugs: AE BF CM DQ HU JN LX PR SZ VW
+// https://enigma.hoerenberg.com/index.php?cat=The%20U534%20messages&page=P1030669
+// Reflector: C, Greek: B, Wheels: 568, Wheel positions: DGOE, Rings: AAEL, Plugs: AE BF CM DQ HU JN LX PR SZ VW
 const test_P1030669 = "VFOFZTNTOQXHMHYSUARPWEDAEEOXNYDZQZHXMFXGMRPCOFERVIVUQNGCSAOVXDZWRUGVADACKFUOOTDXQZBNXDGVXBFPOEVRPBECSYYSIABWAWGCWCFZROYAXSRGVNSLUUIPMTQIKLEZTANXBANMTFKZJNOITINZVCIEGBXADZTMKYPWTTDZXZKDIBZITQRESNHLQIITTPUNKRAZTBSOMIMLLWTLEKVDSFQMFBBECFHEDCAQWIPINCLAUVBSJKCMOXXMJGEPMIOFUEOXPGQUIYOWVPDCNSHW"
 const result_P1030669 = "SSDCHEFFUNFXUUUFLOTTXXEINSKKTTTFFFEINSACHTMITZWOSTELLKARTENAUSRUESTUNGSKAGERRAKUNDNORWEGENMITHAFENPLAENENUNDEINSEXEMPLARLFDXBEFXBBBDDDUUUOOOPPPNRXSIEBENVOMZWOVIERXVIERXVIERFUNFXSOFORTNEUSTADTINMARSCHSETZENXZWOKKTTTFFFEINBNEUNVORLPEUFIGKIELBLEIBENXDHEIKKBESTARTEHXNGERBETENXXFXDXUUUAUSBXKF"
 
@@ -77,7 +76,6 @@ const result_P1030669 = "SSDCHEFFUNFXUUUFLOTTXXEINSKKTTTFFFEINSACHTMITZWOSTELLKA
 //https://enigma.hoerenberg.com/index.php?cat=The%20U534%20messages&page=P1030675
 // longer message
 
-//Test Fails
 func TestEnigma_P1030669(t *testing.T) {
 	testCipher := strings.ToUpper(strings.ReplaceAll(test_P1030669, " ", ""))
 
@@ -95,8 +93,28 @@ func TestEnigma_P1030669(t *testing.T) {
 		Rotorstellung:  []byte{'E', 'O', 'G', 'D'},
 	})
 
-	//code := m4.Step(testCipher[0])
 	code := m4.Codec(testCipher)
+	if code != result_P1030669 {
+		t.Fatalf("plain text does not match\n got %v\nwant %v", code, result_P1030669)
+	}
+}
 
-	fmt.Printf(">> %v", string(code))
+// the Reichsbahn input wheel is scrambled, so it must be passed in both directions
+func TestEnigmaReichsbahnRoundTrip(t *testing.T) {
+	settings := enigma.EnigmaSetting{
+		Walzenlage:     []string{"I", "II", "III"},
+		Ringstellung:   []byte{'C', 'H', 'N'},
+		Eintrittswalze: enigma.ETW_Reichsbahn,
+		Reflector:      enigma.UKW_B,
+		Rotorstellung:  []byte{'X', 'D', 'K'},
+	}
+	const plain = "HELLOWORLD"
+
+	code := enigma.NewEnigma(settings).Codec(plain)
+	if code == plain {
+		t.Fatalf("message was not encoded")
+	}
+	if got := enigma.NewEnigma(settings).Codec(code); got != plain {
+		t.Fatalf("got %v, want %v", got, plain)
+	}
 }

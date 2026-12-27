@@ -22,6 +22,7 @@ Beta        L E Y J V C N I X W P B Q M D R T A K Z G F U H O S
 Gamma       F S O K A N U E R H M B T I Y C W L Q P Z X V G J D
 
 */
+
 var (
 	// used to translate from and to char <-> index
 	W_I     = RotorWheelSetting{Name: "I", Code: "EKMFLGDQVZNTOWYHXUSPAIBRCJ", Notch: []byte("Q")}     // Q->R
@@ -65,12 +66,24 @@ func NewRotorWheel(pos int, w RotorWheelSetting) *RotorWheel {
 		Pos:       pos,
 	}
 	for _, v := range w.Notch {
-		//h.notchIndex = append(h.notchIndex, h.charIndex.GetIndex(v))
-		h.notchIndex = append(h.notchIndex, v-'A'+1)
+		h.notchIndex = append(h.notchIndex, h.charIndex.GetIndex(v))
 	}
 	return h
 }
 
+// AtNotch reports whether the rotor currently shows a notch letter, meaning the
+// next key press moves the rotor to its left
+func (h *RotorWheel) AtNotch() bool {
+	for _, v := range h.notchIndex {
+		if v == h.rotorPosition {
+			return true
+		}
+	}
+	return false
+}
+
+// Step advances the rotor by one position if bump is set, and returns whether
+// the rotor now sits at a notch
 func (h *RotorWheel) Step(bump bool) (notch bool) {
 	// the rotor first increments by 1
 	if bump {
@@ -81,18 +94,13 @@ func (h *RotorWheel) Step(bump bool) (notch bool) {
 		if h.rotorPosition >= 26 {
 			h.rotorPosition = 0
 		}
-		// chek if the input index alligns with the notch, if yes pump the next rotor
-		for _, v := range h.notchIndex {
-			if v == h.rotorPosition {
-				notch = true
-			}
-		}
 	}
-	fmt.Printf(">Rotor%v:% 3v: pos=%2v, notch pos:%v, step=% 5v, carry=%v\n", h.Pos, h.Name, h.rotorPosition, h.notchIndex, bump, notch)
+	notch = h.AtNotch()
+	fmt.Printf(">Rotor%v:% 3v: pos=%2v, notch pos:%v, step=% 5v, at notch=%v\n", h.Pos, h.Name, h.rotorPosition, h.notchIndex, bump, notch)
 	return notch
 }
 
-//http://users.telenet.be/d.rijmenants/en/enigmatech.htm
+// http://users.telenet.be/d.rijmenants/en/enigmatech.htm
 func (h *RotorWheel) Encode(in uint8) (out uint8) {
 
 	out = h.transpose(in, false)
@@ -108,8 +116,12 @@ func (h *RotorWheel) Decode(in uint8) (out uint8) {
 }
 
 func (h *RotorWheel) transpose(in byte, reverse bool) (out byte) {
-	//shift the input charater by rotor position and inner offset
-	i := ((in) + h.rotorPosition + h.innerPosition + byte(CharacterSetCount)) % byte(CharacterSetCount)
+	// the ring setting turns the wiring against the visible rotor position, so
+	// the wiring is offset by position - ring
+	offset := h.wrap(h.rotorPosition+byte(CharacterSetCount)-h.innerPosition, byte(CharacterSetCount))
+
+	//shift the input charater by the offset
+	i := (in + offset) % byte(CharacterSetCount)
 
 	if !reverse {
 		out = h.codeWheel.Encode(i) // get the coded char index for that offset
@@ -117,8 +129,8 @@ func (h *RotorWheel) transpose(in byte, reverse bool) (out byte) {
 		out = h.codeWheel.Decode(i) // get the decoded char index for that offset
 	}
 
-	//shift the resulting index by rotor position and inner offset
-	out = (out - h.rotorPosition - h.innerPosition + byte(CharacterSetCount)) % byte(CharacterSetCount)
+	//shift the resulting index back by the offset
+	out = (out + byte(CharacterSetCount) - offset) % byte(CharacterSetCount)
 	fmt.Printf("Rotor%v:% 3v: pos=%2v, in=%2v %2v:%v out=%2v:%v , reverse:%v\n", h.Pos, h.Name, h.rotorPosition, in, i, string(in+'A'), out, string(out+'A'), reverse)
 	return
 }
@@ -127,11 +139,13 @@ func (h *RotorWheel) Lut() []byte {
 	return h.codeWheel.Lut()
 }
 
+// SetInnerOffset sets the ring setting (Ringstellung)
 // Must be a character , not the index
 func (h *RotorWheel) SetInnerOffset(in byte) {
 	h.innerPosition = h.charIndex.GetIndex(in)
 }
 
+// SetRingPosition sets the rotor position visible in the window
 // Must be a character , not the index
 func (h *RotorWheel) SetRingPosition(in byte) {
 	h.rotorPosition = h.charIndex.GetIndex(in)

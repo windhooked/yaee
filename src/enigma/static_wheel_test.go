@@ -1,24 +1,23 @@
 package enigma_test
 
 import (
-	"fmt"
 	"testing"
 
 	"github.com/windhooked/yaee/src/enigma"
 )
 
 func TestStaticWheel(t *testing.T) {
-	wS := &enigma.ETW{W: enigma.NewWheel(enigma.ETW_M4)}
-	var result []byte
-	for _, v := range []byte("ABCDEFGHIJKLMNOPQRSTUVWXYZ") { //
-		a := wS.GetIndex(v)
-		b := wS.GetChar(a)
-		fmt.Printf("enc %v -> %v, dec %v\n", string(v), string(a), string(b))
-		result = append(result, a)
+	for _, setting := range []string{enigma.ETW_M4, enigma.ETW_Reichsbahn} {
+		wS := &enigma.ETW{W: enigma.NewWheel(setting)}
+		// the wheel lists its letters in contact order: 0, 1, 2 ...
+		for contact, v := range []byte(setting) {
+			index := wS.GetIndex(v)
+			if int(index) != contact {
+				t.Fatalf("%v: index of %c = %v, want %v", setting, v, index, contact)
+			}
+			if got := wS.GetChar(index); got != v {
+				t.Fatalf("%v: char at %v = %c, want %c", setting, index, got, v)
+			}
+		}
 	}
-
-	if string(result) != string(wS.Lut()) {
-		t.Fatalf("encoding for static wheel not correct")
-	}
-
 }

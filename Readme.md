@@ -8,9 +8,6 @@ This is work in progress, I take no responsibility
 
 The aim is as simple as possible, yet easy to understand  
 
-implement double step behaviour for middle wheel, first offset calcuation in 
-rotor_wheel.go ,transpose()  probably needs to change as result
-
   [keyboard] - [plugboard] - [rotor1] [rotor2] [rotor3] - [reflector]
   
 https://de.wikipedia.org/wiki/Enigma-Walzen#Walzenverdrahtung
