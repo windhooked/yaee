@@ -30,13 +30,16 @@ func TestStepRotors(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := NewEnigma(EnigmaSetting{
+			h, err := NewEnigma(EnigmaSetting{
 				Walzenlage:     tt.rotors,
 				Ringstellung:   []byte(tt.rings),
 				Eintrittswalze: ETW_Enigma1,
 				Reflector:      UKW_B,
 				Rotorstellung:  []byte(tt.start),
 			})
+			if err != nil {
+				t.Fatal(err)
+			}
 			for i, want := range tt.want {
 				h.stepRotors()
 				if got := window(h); got != want {

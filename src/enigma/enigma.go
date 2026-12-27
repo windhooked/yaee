@@ -36,12 +36,20 @@ const (
 keyboard - plugboard - static wheel - w0, w1, w2 - reflector
 */
 
-func NewEnigma(m EnigmaSetting) *Enigma {
+// NewEnigma builds a machine, or returns an error if the setting is not usable
+func NewEnigma(m EnigmaSetting) (*Enigma, error) {
+	if err := m.validate(); err != nil {
+		return nil, err
+	}
 
 	h := new(Enigma)
 
 	//Wire plugboard
-	h.Plugboard = NewPlugboard(m.Steckerverbindung)
+	pb, err := NewPlugboard(m.Steckerverbindung)
+	if err != nil {
+		return nil, err
+	}
+	h.Plugboard = pb
 
 	// insert static input wheel, scambled on some machines
 	h.StaticWheel = &ETW{W: NewWheel(m.Eintrittswalze)}
@@ -73,22 +81,27 @@ func NewEnigma(m EnigmaSetting) *Enigma {
 		case "G":
 			h.Rotors = append(h.Rotors, NewRotorWheel(k, W_Gamma))
 		default:
-			fmt.Printf("failed to find config for rotor type %v", v)
+			return nil, fmt.Errorf("enigma: unknown rotor %q", v)
 		}
 		h.Rotors[k].SetInnerOffset(m.Ringstellung[k])   // inner rotor offset
 		h.Rotors[k].SetRingPosition(m.Rotorstellung[k]) // position visible from outside
 	}
-	return h
+	return h, nil
 
 }
 
-func (h *Enigma) Codec(message string) string {
+// Codec encodes or decodes a message of letters A-Z. The message is checked
+// first, so the rotors do not move if it returns an error.
+func (h *Enigma) Codec(message string) (string, error) {
+	if err := validateMessage(message); err != nil {
+		return "", err
+	}
 	var o []byte
 	for _, v := range []byte(message) {
-		c := h.Step(v)
+		c := h.step(v)
 		o = append(o, c)
 	}
-	return string(o)
+	return string(o), nil
 }
 
 // stepRotors moves the rotors for one key press, before the letter is encoded.
@@ -113,7 +126,15 @@ func (h *Enigma) stepRotors() {
 	}
 }
 
-func (h *Enigma) Step(i byte) (o byte) {
+// Step presses one key, a letter A-Z, and returns the lamp that lights up
+func (h *Enigma) Step(i byte) (o byte, err error) {
+	if !isLetter(i) {
+		return 0, fmt.Errorf("enigma: key %q is not a letter A-Z", i)
+	}
+	return h.step(i), nil
+}
+
+func (h *Enigma) step(i byte) (o byte) {
 	index := i - 'A' // index of char
 
 	//plugboard ->

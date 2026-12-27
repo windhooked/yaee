@@ -7,6 +7,24 @@ import (
 	"github.com/windhooked/yaee/src/enigma"
 )
 
+func newEnigma(t *testing.T, m enigma.EnigmaSetting) *enigma.Enigma {
+	t.Helper()
+	h, err := enigma.NewEnigma(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return h
+}
+
+func codec(t *testing.T, h *enigma.Enigma, message string) string {
+	t.Helper()
+	out, err := h.Codec(message)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
 // PASS tag v1
 func TestEnigmaAAA123(t *testing.T) {
 	//path should be
@@ -18,7 +36,7 @@ func TestEnigmaAAA123(t *testing.T) {
 	//UKW B ->  DH ^
 	//https://piotte13.github.io/enigma-cipher/
 
-	m1 := enigma.NewEnigma(enigma.EnigmaSetting{
+	m1 := newEnigma(t, enigma.EnigmaSetting{
 		Walzenlage:        []string{"I", "II", "III"},
 		Ringstellung:      []byte{'A', 'A', 'A'}, //
 		Steckerverbindung: [][]byte{},
@@ -27,7 +45,7 @@ func TestEnigmaAAA123(t *testing.T) {
 		Rotorstellung:     []byte{'A', 'A', 'A'},
 	})
 
-	code := m1.Codec(enigma.CharacterSet)
+	code := codec(t, m1, enigma.CharacterSet)
 	if "FUVEPUMWARVQKEFGHGDIJFMFXI" == string(code) {
 		t.Logf("result FUVEPUMWARVQKEFGHGDIJFMFXI == %v", string(code))
 	} else {
@@ -52,11 +70,11 @@ func TestEnigmaAAA123Plugboard(t *testing.T) {
 	}
 
 	// encode A-Z
-	m10 := enigma.NewEnigma(settings)
-	code := m10.Codec(enigma.CharacterSet)
+	m10 := newEnigma(t, settings)
+	code := codec(t, m10, enigma.CharacterSet)
 	// decode
-	m11 := enigma.NewEnigma(settings)
-	dCode := m11.Codec(code)
+	m11 := newEnigma(t, settings)
+	dCode := codec(t, m11, code)
 
 	if "VUVAGUMWERVRKAFGHGDIJFMFXF" == string(code) {
 		t.Logf("result VUVAGUMWERVRKAFGHGDIJFMFXF == %v", string(dCode))
@@ -79,7 +97,7 @@ const result_P1030669 = "SSDCHEFFUNFXUUUFLOTTXXEINSKKTTTFFFEINSACHTMITZWOSTELLKA
 func TestEnigma_P1030669(t *testing.T) {
 	testCipher := strings.ToUpper(strings.ReplaceAll(test_P1030669, " ", ""))
 
-	m4 := enigma.NewEnigma(enigma.EnigmaSetting{
+	m4 := newEnigma(t, enigma.EnigmaSetting{
 		Walzenlage:   []string{"VIII", "VI", "V", "B"},
 		Ringstellung: []byte{'L', 'E', 'A', 'A'}, //
 		Steckerverbindung: [][]byte{
@@ -93,7 +111,7 @@ func TestEnigma_P1030669(t *testing.T) {
 		Rotorstellung:  []byte{'E', 'O', 'G', 'D'},
 	})
 
-	code := m4.Codec(testCipher)
+	code := codec(t, m4, testCipher)
 	if code != result_P1030669 {
 		t.Fatalf("plain text does not match\n got %v\nwant %v", code, result_P1030669)
 	}
@@ -110,11 +128,11 @@ func TestEnigmaReichsbahnRoundTrip(t *testing.T) {
 	}
 	const plain = "HELLOWORLD"
 
-	code := enigma.NewEnigma(settings).Codec(plain)
+	code := codec(t, newEnigma(t, settings), plain)
 	if code == plain {
 		t.Fatalf("message was not encoded")
 	}
-	if got := enigma.NewEnigma(settings).Codec(code); got != plain {
+	if got := codec(t, newEnigma(t, settings), code); got != plain {
 		t.Fatalf("got %v, want %v", got, plain)
 	}
 }

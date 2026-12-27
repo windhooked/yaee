@@ -30,28 +30,48 @@ type (
 	}
 )
 
-func NewPlugboard(pb [][]byte) *SB {
+// NewPlugboard wires up pairs of letters A-Z, or of numbers 1-26 as on the key
+// sheets. The setting is not modified.
+func NewPlugboard(pb [][]byte) (*SB, error) {
 	h := new(SB)
 	h.Setting = pb
-	h.WireUp()
-	return h
+	if err := h.WireUp(); err != nil {
+		return nil, err
+	}
+	return h, nil
 }
 
 // index 0 is reserved for unplugged, 1-26
-func (h *SB) WireUp() {
+func (h *SB) WireUp() error {
+	var lut [len(h.lut)]uint8
 	for _, v := range h.Setting {
-		if len(v) == 2 {
-			if v[0] > 26 { // assume characters, translate to index
-				v[0] = v[0] - 'A' + 1
-				v[1] = v[1] - 'A' + 1
-			}
-		} else {
-			fmt.Printf("Error decoding plugboard setting %v", v)
+		if len(v) != 2 {
+			return fmt.Errorf("enigma: plug %v connects %d letters, want 2", v, len(v))
 		}
-		// on 26 chars the lower 13 routes to upper 13 and vice versa
-		h.lut[v[0]] = v[1]
-		h.lut[v[1]] = v[0]
+		var pair [2]uint8
+		for k, c := range v {
+			switch {
+			case isLetter(c):
+				pair[k] = c - 'A' + 1
+			case c >= 1 && int(c) <= CharacterSetCount:
+				pair[k] = c
+			default:
+				return fmt.Errorf("enigma: plug %v: %d is not a letter A-Z or a number 1-%d", v, c, CharacterSetCount)
+			}
+		}
+		if pair[0] == pair[1] {
+			return fmt.Errorf("enigma: plug connects %c to itself", pair[0]-1+'A')
+		}
+		for _, c := range pair {
+			if lut[c] != 0 {
+				return fmt.Errorf("enigma: %c is plugged twice", c-1+'A')
+			}
+		}
+		lut[pair[0]] = pair[1]
+		lut[pair[1]] = pair[0]
 	}
+	h.lut = lut
+	return nil
 }
 
 // Encode on the plugboard reroutes if plug wires are inserted, else input bridges to output

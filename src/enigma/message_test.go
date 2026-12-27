@@ -23,3 +23,10 @@ func TestDecode(t *testing.T) {
 
 	enigma.Format("FRFQQOWAFIFFAZZMPPAPMWFAYFGVFQAOZFPAWAPLWACATCOWAVQAOFJATWAJQAWOEDJAFATFERAVCJMAGJQAAAFEIOYMLIGAVLCTZIWOQOTAPIPTEBAOWQWAEGCGDBTEAVBALMAAAAZIIQW")
 }
+
+// a message may be shorter than its six letter prefix
+func TestFormatShort(t *testing.T) {
+	for _, m := range []string{"", "ABC", "ABCDEF", "ABCDEFG"} {
+		enigma.Format(m)
+	}
+}

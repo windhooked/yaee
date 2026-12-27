@@ -35,6 +35,9 @@ NEUN = Nine
 // Decode and apply the various substitutions
 func Format(m string) string {
 	i := 6
+	if len(m) < i {
+		i = len(m)
+	}
 	prefix := m[0:i]
 	fmt.Printf("%v\n", prefix)
 
